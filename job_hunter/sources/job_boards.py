@@ -168,17 +168,22 @@ def fetch_jsearch_api(queries: list[str], location: str = "", limit: int = 25) -
 
     for query in queries:
         q = f"{query} in {location}".strip() if location else query
+        params: dict[str, str] = {"query": q, "page": "1", "num_pages": "1"}
+        if any(c in location.lower() for c in ("india", "hyderabad", "bengaluru", "bangalore", "pune", "mumbai", "delhi", "chennai")):
+            params["country"] = "in"
         try:
             resp = session.get(
-                "https://jsearch.p.rapidapi.com/search",
+                "https://jsearch.p.rapidapi.com/search-v2",
                 headers=headers,
-                params={"query": q, "page": "1", "num_pages": "1"},
-                timeout=20,
+                params=params,
+                timeout=30,
             )
             if resp.status_code != 200:
                 warnings.append(f"JSearch HTTP {resp.status_code}")
                 continue
-            for item in resp.json().get("data", [])[:limit]:
+            raw_data = resp.json().get("data", [])
+            items = raw_data.get("jobs", []) if isinstance(raw_data, dict) else raw_data
+            for item in items[:limit]:
                 loc_parts = [item.get("job_city", ""), item.get("job_country", "")]
                 loc_text = ", ".join(p for p in loc_parts if p)
                 jobs.append(
