@@ -1,0 +1,8 @@
+Paste your full resume or target Job Description (JD) here.
+The bot extracts additional keywords and context from this file when scoring
+jobs and generating tailored resume bullet suggestions and cover letters.
+
+Example:
+- Built scalable REST APIs using Python, FastAPI, and PostgreSQL.
+- Reduced API latency by 35% through query optimization and Redis caching.
+- Deployed containerized microservices on AWS ECS with Docker and CI/CD.

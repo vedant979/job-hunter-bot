@@ -1,0 +1,81 @@
+# Your Target Job Profile & JD Preferences
+# Edit this file with your target roles, skills, locations, and company boards.
+
+candidate:
+  name: "Your Name"
+  email: "you@example.com"
+  years_experience: 3
+  summary: >
+    Software Engineer with experience in Python, backend APIs, cloud services,
+    and automation. Looking for backend or full-stack roles.
+
+target_roles:
+  - "Backend Engineer"
+  - "Python Developer"
+  - "Software Engineer"
+  - "Full Stack Developer"
+
+locations:
+  - "Remote"
+  - "Bengaluru"
+  - "Hyderabad"
+  - "India"
+
+remote_only: false
+
+# Skills weighted by importance for JD matching
+skills:
+  must_have:
+    - "Python"
+    - "SQL"
+    - "REST API"
+  nice_to_have:
+    - "FastAPI"
+    - "Django"
+    - "Docker"
+    - "AWS"
+    - "PostgreSQL"
+    - "React"
+    - "Git"
+  avoid_keywords:
+    - "Unpaid"
+    - "10+ years"
+    - "PHP"
+
+# Minimum JD match score (0-100) to include in the tailored report
+min_score: 25
+
+# Search settings for job platforms
+search:
+  queries:
+    - "Python Backend Developer"
+    - "Software Engineer Python"
+  max_results_per_source: 25
+
+  # Direct company career boards (100% free, no API key required)
+  # Use the company's board slug from their careers URL:
+  #   Greenhouse: https://boards.greenhouse.io/<slug>
+  #   Lever:      https://jobs.lever.co/<slug>
+  #   Ashby:      https://jobs.ashbyhq.com/<slug>
+  company_boards:
+    greenhouse:
+      - "razorpay"
+      - "postman"
+      - "stripe"
+    lever:
+      - "cred"
+      - "meesho"
+    ashby:
+      - "linear"
+      - "vercel"
+
+  # Enable/disable platform adapters
+  sources:
+    greenhouse: true
+    lever: true
+    ashby: true
+    naukri: true
+    indeed: true
+    linkedin: true
+    jsearch_api: false   # Set true if RAPIDAPI_KEY is set in .env
+    serpapi: false       # Set true if SERPAPI_KEY is set in .env
