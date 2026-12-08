@@ -17,6 +17,7 @@ from job_hunter.sources.company_boards import (
     fetch_greenhouse_boards,
     fetch_lever_boards,
 )
+from job_hunter.sources.email_alerts import fetch_email_alerts
 from job_hunter.sources.job_boards import (
     fetch_indeed_public,
     fetch_jsearch_api,
@@ -65,6 +66,15 @@ def collect_jobs(profile: dict) -> tuple[list[JobPosting], list[str]]:
         results.append(fetch_jsearch_api(queries, primary_loc, limit))
     if sources_cfg.get("serpapi", False):
         results.append(fetch_serpapi_jobs(queries, primary_loc, limit))
+    if sources_cfg.get("email_alerts", False):
+        email_cfg = search_cfg.get("email_alerts") or {}
+        results.append(
+            fetch_email_alerts(
+                lookback_days=int(email_cfg.get("lookback_days", 7)),
+                folder=str(email_cfg.get("folder", "INBOX")),
+                limit=limit,
+            )
+        )
 
     seen_ids: set[str] = set()
     unique_jobs: list[JobPosting] = []

@@ -79,6 +79,11 @@ search:
       - "linear"
       - "vercel"
 
+  # Email alert parser settings (reads Naukri/Indeed/LinkedIn alert emails via IMAP)
+  email_alerts:
+    lookback_days: 7
+    folder: "INBOX"
+
   # Enable/disable platform adapters
   sources:
     greenhouse: true
@@ -87,5 +92,6 @@ search:
     naukri: true
     indeed: true
     linkedin: true
-    jsearch_api: false   # Set true if RAPIDAPI_KEY is set in .env
-    serpapi: false       # Set true if SERPAPI_KEY is set in .env
+    jsearch_api: true    # Runs automatically when RAPIDAPI_KEY is set in .env
+    serpapi: true        # Runs automatically when SERPAPI_KEY is set in .env
+    email_alerts: true   # Runs automatically when IMAP_EMAIL & IMAP_APP_PASSWORD are set in .env

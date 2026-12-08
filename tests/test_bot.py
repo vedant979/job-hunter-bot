@@ -7,6 +7,7 @@ from job_hunter.exporter import export_csv, export_markdown
 from job_hunter.matcher import score_job
 from job_hunter.models import JobPosting
 from job_hunter.sources.base import looks_like_antibot_block
+from job_hunter.sources.email_alerts import fetch_email_alerts, parse_alert_email_html
 from job_hunter.storage import JobStore
 from job_hunter.tailor import enrich_with_tailoring
 
@@ -96,3 +97,39 @@ def test_antibot_detection() -> None:
     assert looks_like_antibot_block(403, "Forbidden")
     assert looks_like_antibot_block(200, "<html>Please complete CAPTCHA to continue</html>")
     assert not looks_like_antibot_block(200, "<html>Senior Python Engineer</html>")
+
+
+def test_parse_email_alerts_html() -> None:
+    sample_html = """
+    <html><body>
+      <div>
+        <a href="https://www.naukri.com/job-listings-dotnet-full-stack-12345?utm_source=alert">
+          .NET Full Stack Developer - Hyderabad
+        </a>
+        <span>ASP.NET Core, C#, Angular, SQL</span>
+      </div>
+      <div>
+        <a href="https://in.indeed.com/viewjob?jk=abc987">
+          ASP.NET Core Angular Engineer (Remote)
+        </a>
+      </div>
+      <div>
+        <a href="https://www.naukri.com/job-listings-unsubscribe-999">Unsubscribe</a>
+      </div>
+    </body></html>
+    """
+    jobs = parse_alert_email_html(sample_html, sender="alerts@naukri.com", subject="Job Alert")
+    assert len(jobs) == 2
+    assert jobs[0].source == "email:naukri"
+    assert "ASP.NET Core" in jobs[0].description
+    assert jobs[1].source == "email:indeed"
+    assert jobs[1].remote is True
+
+
+def test_fetch_email_alerts_skips_when_unconfigured(monkeypatch) -> None:
+    monkeypatch.delenv("IMAP_EMAIL", raising=False)
+    monkeypatch.delenv("IMAP_APP_PASSWORD", raising=False)
+    res = fetch_email_alerts()
+    assert res.jobs == []
+    assert "not set" in res.warning
+
