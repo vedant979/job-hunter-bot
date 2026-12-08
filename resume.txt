@@ -1,8 +1,26 @@
-Paste your full resume or target Job Description (JD) here.
-The bot extracts additional keywords and context from this file when scoring
-jobs and generating tailored resume bullet suggestions and cover letters.
+VEDANT SHARMA
+.NET Full Stack Developer | .NET 8 | ASP.NET Core | Angular | MS SQL Server | Azure & AWS
+Hyderabad, India | vedant.sharma@myyahoo.com | linkedin.com/in/veds2002 | github.com/vedant979
 
-Example:
-- Built scalable REST APIs using Python, FastAPI, and PostgreSQL.
-- Reduced API latency by 35% through query optimization and Redis caching.
-- Deployed containerized microservices on AWS ECS with Docker and CI/CD.
+SKILLS
+Languages: C#, TypeScript, JavaScript (ES6+), SQL, Java, HTML5, CSS3
+Backend & Architecture: .NET 8, .NET Core, ASP.NET Core, ASP.NET Core Web API, Entity Framework Core, LINQ, RESTful APIs, Microservices, Dependency Injection, SignalR
+Frontend: Angular (v12-v21), Standalone Components, Signals, RxJS, React.js, Angular Material, Responsive UI, State Management
+Cloud & DevOps: Microsoft Azure (DevOps, CI/CD Pipelines, Functions, Blob Storage), AWS (EC2, RDS, S3, Cognito, IAM, Elastic Beanstalk, CodePipeline, CloudFront)
+Databases & Tools: MS SQL Server, MySQL, MongoDB, Azure Cosmos DB, Git, GitHub, Postman, Stripe API, SendGrid, HubSpot, Unit Testing, SDLC, Agile / Scrum
+
+EXPERIENCE
+Software Developer Engineer (Full Stack .NET & Angular) — Interbiz Consulting Pvt. Ltd. (Sep 2024 - Present)
+- Migrated 600+ enterprise clients from Stripe Sources API to PaymentMethods with SetupIntent mandate verification, maintaining 100% uninterrupted recurring ACH billing.
+- Reduced ACH bank verification from 3-5 business days to instant via Stripe Financial Connections.
+- Architected a configurable subscription engine in ASP.NET Core, C#, and SQL supporting 3 billing models across 6 package variants, synced with Stripe webhooks.
+- Modernized backend services to .NET 8 and engineered cross-cloud Azure DevOps CI/CD pipelines for automated builds, testing, and AWS deployments.
+- Led delivery across 13 frontend modules and 39 API controllers, modernizing UI from Angular 12 to Angular 21 with Standalone Components, Signals, and real-time SignalR notifications.
+- Engineered AI PDF data extraction using Python Azure Functions.
+- Developed real-time IoT device monitoring and event-driven alert engines in Angular, ASP.NET Core, MySQL, Azure Functions, SendGrid, and multi-tenant RBAC REST APIs.
+
+Software Developer Intern — CodeQuotient (Jan 2023 - Mar 2023, Remote)
+- Developed a Java desktop text editor using DSA and a vanilla JavaScript developer discussion portal.
+
+EDUCATION
+B.Tech, Computer Science and Engineering — SSIPMT, Raipur, India (2020 - 2024)

@@ -1,24 +1,29 @@
 # Your Target Job Profile & JD Preferences
-# Edit this file with your target roles, skills, locations, and company boards.
+# Configured from Vedant Sharma's Resume
 
 candidate:
-  name: "Your Name"
-  email: "you@example.com"
-  years_experience: 3
+  name: "Vedant Sharma"
+  email: "vedant.sharma@myyahoo.com"
+  years_experience: 2
   summary: >
-    Software Engineer with experience in Python, backend APIs, cloud services,
-    and automation. Looking for backend or full-stack roles.
+    .NET Full Stack Developer with 2+ years of experience building scalable
+    fintech billing, multi-tenant IoT, and enterprise platforms using .NET 8,
+    ASP.NET Core, C#, Angular (v12-v21), MS SQL Server, Azure, and AWS.
 
 target_roles:
-  - "Backend Engineer"
-  - "Python Developer"
-  - "Software Engineer"
+  - ".NET Full Stack Developer"
   - "Full Stack Developer"
+  - "Software Engineer"
+  - "Software Developer"
+  - ".NET Developer"
+  - "Backend Engineer"
+  - "Angular Developer"
 
 locations:
-  - "Remote"
-  - "Bengaluru"
   - "Hyderabad"
+  - "Bengaluru"
+  - "Pune"
+  - "Remote"
   - "India"
 
 remote_only: false
@@ -26,20 +31,30 @@ remote_only: false
 # Skills weighted by importance for JD matching
 skills:
   must_have:
-    - "Python"
+    - "C#"
+    - ".NET"
+    - "ASP.NET Core"
+    - "Angular"
     - "SQL"
-    - "REST API"
   nice_to_have:
-    - "FastAPI"
-    - "Django"
-    - "Docker"
+    - ".NET 8"
+    - "TypeScript"
+    - "Entity Framework"
+    - "MS SQL Server"
+    - "MySQL"
+    - "Azure"
     - "AWS"
-    - "PostgreSQL"
     - "React"
-    - "Git"
+    - "SignalR"
+    - "RxJS"
+    - "REST"
+    - "Microservices"
+    - "Stripe"
+    - "Python"
   avoid_keywords:
     - "Unpaid"
     - "10+ years"
+    - "8+ years"
     - "PHP"
 
 # Minimum JD match score (0-100) to include in the tailored report
@@ -48,19 +63,14 @@ min_score: 25
 # Search settings for job platforms
 search:
   queries:
-    - "Python Backend Developer"
-    - "Software Engineer Python"
+    - ".NET Full Stack Developer"
+    - "ASP.NET Core Angular Developer"
+    - "C# .NET Software Engineer"
   max_results_per_source: 25
 
   # Direct company career boards (100% free, no API key required)
-  # Use the company's board slug from their careers URL:
-  #   Greenhouse: https://boards.greenhouse.io/<slug>
-  #   Lever:      https://jobs.lever.co/<slug>
-  #   Ashby:      https://jobs.ashbyhq.com/<slug>
   company_boards:
     greenhouse:
-      - "razorpay"
-      - "postman"
       - "stripe"
     lever:
       - "cred"
