@@ -12,3 +12,4 @@ venv/
 # Local runtime data & generated reports
 data/
 reports/
+applications/

@@ -6,6 +6,7 @@ from pathlib import Path
 from job_hunter.exporter import export_csv, export_markdown
 from job_hunter.matcher import score_job
 from job_hunter.models import JobPosting
+from job_hunter.resume_builder import generate_application_packets
 from job_hunter.sources.base import looks_like_antibot_block
 from job_hunter.sources.email_alerts import fetch_email_alerts, parse_alert_email_html
 from job_hunter.storage import JobStore
@@ -132,4 +133,41 @@ def test_fetch_email_alerts_skips_when_unconfigured(monkeypatch) -> None:
     res = fetch_email_alerts()
     assert res.jobs == []
     assert "not set" in res.warning
+
+
+def test_generate_application_packets(tmp_path: Path) -> None:
+    sample_resume = (
+        "Alex Doe\n"
+        "Backend Engineer\n"
+        "alex@example.com\n\n"
+        "SKILLS\n"
+        "Languages: Python, SQL\n\n"
+        "EXPERIENCE\n"
+        "Backend Engineer — Acme (2023 - Present)\n"
+        "- Built FastAPI services with Python and SQL.\n"
+        "- Managed Docker deployments.\n\n"
+        "EDUCATION\n"
+        "B.Tech CSE\n"
+    )
+    job = JobPosting(
+        title="Python Developer",
+        company="Acme",
+        location="Remote",
+        url="https://example.com/apply",
+        source="serpapi:google",
+        description="Looking for Python, SQL, FastAPI, Docker.",
+        remote=True,
+    )
+    scored = score_job(job, SAMPLE_PROFILE, sample_resume)
+    enrich_with_tailoring(scored, SAMPLE_PROFILE, sample_resume, use_llm=False)
+
+    dirs = generate_application_packets(
+        [scored], SAMPLE_PROFILE, sample_resume, tmp_path, max_packets=5, min_score=50
+    )
+    assert len(dirs) == 1
+    packet = dirs[0]
+    assert (packet / "Alex_Resume.docx").exists()
+    assert (packet / "Cover_Letter.txt").exists()
+    assert (packet / "Job_Packet.md").exists()
+
 

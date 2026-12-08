@@ -13,6 +13,7 @@ import yaml
 from job_hunter.exporter import export_csv, export_markdown
 from job_hunter.matcher import score_job
 from job_hunter.models import JobPosting, ScoredJob, SourceResult
+from job_hunter.resume_builder import generate_application_packets
 from job_hunter.sources.company_boards import (
     fetch_ashby_boards,
     fetch_greenhouse_boards,
@@ -130,6 +131,18 @@ def main() -> None:
         default=0,
         help="Open top N matched apply URLs in your default browser for quick review",
     )
+    parser.add_argument(
+        "--packets",
+        type=int,
+        default=10,
+        help="Generate tailored .docx resume + cover letter packets for top N jobs (0 to disable)",
+    )
+    parser.add_argument(
+        "--packet-min-score",
+        type=int,
+        default=60,
+        help="Minimum JD score required to generate an application packet",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
@@ -164,6 +177,21 @@ def main() -> None:
     md_path = export_markdown(scored, warnings, reports_dir)
     console.print(f"\n[green]CSV report saved:[/green] {csv_path}")
     console.print(f"[green]Markdown report + tailoring saved:[/green] {md_path}")
+
+    if args.packets > 0 and scored:
+        packet_dirs = generate_application_packets(
+            scored,
+            profile,
+            resume_text,
+            BASE_DIR / "applications",
+            max_packets=args.packets,
+            min_score=args.packet_min_score,
+        )
+        if packet_dirs:
+            console.print(
+                f"[green]Generated {len(packet_dirs)} tailored ATS resume packets in:[/green] "
+                f"{BASE_DIR / 'applications'}"
+            )
 
     if args.open_top > 0 and scored:
         opened = 0
