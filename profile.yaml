@@ -23,6 +23,10 @@ locations:
   - "Hyderabad"
   - "Bengaluru"
   - "Pune"
+  - "Chennai"
+  - "Gurugram"
+  - "Noida"
+  - "Mumbai"
   - "Remote"
   - "India"
 
@@ -66,6 +70,13 @@ search:
     - ".NET Full Stack Developer"
     - "ASP.NET Core Angular Developer"
     - "C# .NET Software Engineer"
+  search_locations:
+    - "Hyderabad, India"
+    - "Bengaluru, India"
+    - "Pune, India"
+    - "Chennai, India"
+    - "Gurugram, India"
+    - "Remote India"
   max_results_per_source: 25
 
   # Direct company career boards (100% free, no API key required)

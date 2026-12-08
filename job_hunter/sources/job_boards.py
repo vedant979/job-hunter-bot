@@ -152,12 +152,17 @@ def fetch_indeed_public(queries: list[str], location: str = "", limit: int = 25)
     return SourceResult(source="indeed", jobs=jobs, warning=" ".join(warnings))
 
 
-def fetch_jsearch_api(queries: list[str], location: str = "", limit: int = 25) -> SourceResult:
+def fetch_jsearch_api(
+    queries: list[str],
+    locations: list[str] | str = "",
+    limit: int = 25,
+) -> SourceResult:
     """Fetch aggregated jobs (Indeed, LinkedIn, Glassdoor, Naukri) via RapidAPI JSearch."""
     api_key = os.getenv("RAPIDAPI_KEY", "").strip()
     if not api_key:
         return SourceResult(source="jsearch", warning="RAPIDAPI_KEY not set in .env; skipped.")
 
+    loc_list = [locations] if isinstance(locations, str) else (locations or [""])
     session = build_session()
     headers = {
         "X-RapidAPI-Key": api_key,
@@ -166,80 +171,94 @@ def fetch_jsearch_api(queries: list[str], location: str = "", limit: int = 25) -
     jobs: list[JobPosting] = []
     warnings: list[str] = []
 
-    for query in queries:
-        q = f"{query} in {location}".strip() if location else query
-        params: dict[str, str] = {"query": q, "page": "1", "num_pages": "1"}
-        if any(c in location.lower() for c in ("india", "hyderabad", "bengaluru", "bangalore", "pune", "mumbai", "delhi", "chennai")):
-            params["country"] = "in"
-        try:
-            resp = session.get(
-                "https://jsearch.p.rapidapi.com/search-v2",
-                headers=headers,
-                params=params,
-                timeout=30,
-            )
-            if resp.status_code != 200:
-                warnings.append(f"JSearch HTTP {resp.status_code}")
-                continue
-            raw_data = resp.json().get("data", [])
-            items = raw_data.get("jobs", []) if isinstance(raw_data, dict) else raw_data
-            for item in items[:limit]:
-                loc_parts = [item.get("job_city", ""), item.get("job_country", "")]
-                loc_text = ", ".join(p for p in loc_parts if p)
-                jobs.append(
-                    JobPosting(
-                        title=item.get("job_title", "").strip(),
-                        company=item.get("employer_name", "Unknown").strip(),
-                        location=loc_text,
-                        url=item.get("job_apply_link", ""),
-                        source=f"jsearch:{item.get('job_publisher', 'web').lower()}",
-                        description=item.get("job_description", ""),
-                        posted_at=item.get("job_posted_at_datetime_utc", ""),
-                        remote=bool(item.get("job_is_remote")),
-                    )
+    for location in loc_list:
+        for query in queries:
+            is_remote = "remote" in location.lower()
+            clean_loc = location.replace("Remote", "").strip()
+            q = f"{query} in {clean_loc}".strip() if clean_loc else query
+            params: dict[str, str] = {"query": q, "page": "1", "num_pages": "1"}
+            if is_remote:
+                params["work_from_home"] = "true"
+            if any(c in location.lower() for c in ("india", "hyderabad", "bengaluru", "bangalore", "pune", "mumbai", "delhi", "chennai", "gurugram", "noida")):
+                params["country"] = "in"
+            try:
+                resp = session.get(
+                    "https://jsearch.p.rapidapi.com/search-v2",
+                    headers=headers,
+                    params=params,
+                    timeout=30,
                 )
-        except Exception as exc:  # noqa: BLE001
-            warnings.append(f"JSearch error: {exc}")
+                if resp.status_code != 200:
+                    warnings.append(f"JSearch HTTP {resp.status_code}")
+                    continue
+                raw_data = resp.json().get("data", [])
+                items = raw_data.get("jobs", []) if isinstance(raw_data, dict) else raw_data
+                for item in items[:limit]:
+                    loc_parts = [item.get("job_city", ""), item.get("job_country", "")]
+                    loc_text = ", ".join(p for p in loc_parts if p)
+                    jobs.append(
+                        JobPosting(
+                            title=item.get("job_title", "").strip(),
+                            company=item.get("employer_name", "Unknown").strip(),
+                            location=loc_text,
+                            url=item.get("job_apply_link", ""),
+                            source=f"jsearch:{item.get('job_publisher', 'web').lower()}",
+                            description=item.get("job_description", ""),
+                            posted_at=item.get("job_posted_at_datetime_utc", ""),
+                            remote=bool(item.get("job_is_remote")) or is_remote,
+                        )
+                    )
+            except Exception as exc:  # noqa: BLE001
+                warnings.append(f"JSearch error ({location}): {exc}")
 
     return SourceResult(source="jsearch", jobs=jobs, warning=" ".join(warnings))
 
 
-def fetch_serpapi_jobs(queries: list[str], location: str = "", limit: int = 25) -> SourceResult:
+def fetch_serpapi_jobs(
+    queries: list[str],
+    locations: list[str] | str = "",
+    limit: int = 25,
+) -> SourceResult:
     """Fetch Google Jobs (LinkedIn, Indeed, Naukri) via SerpApi."""
     api_key = os.getenv("SERPAPI_KEY", "").strip()
     if not api_key:
         return SourceResult(source="serpapi", warning="SERPAPI_KEY not set in .env; skipped.")
 
+    loc_list = [locations] if isinstance(locations, str) else (locations or [""])
     session = build_session()
     jobs: list[JobPosting] = []
     warnings: list[str] = []
 
-    for query in queries:
-        try:
-            resp = session.get(
-                "https://serpapi.com/search.json",
-                params={"engine": "google_jobs", "q": query, "location": location, "api_key": api_key},
-                timeout=20,
-            )
-            if resp.status_code != 200:
-                warnings.append(f"SerpApi HTTP {resp.status_code}")
-                continue
-            for item in resp.json().get("jobs_results", [])[:limit]:
-                apply_opts = item.get("apply_options") or []
-                apply_url = apply_opts[0].get("link", "") if apply_opts else ""
-                loc_text = item.get("location", "")
-                jobs.append(
-                    JobPosting(
-                        title=item.get("title", "").strip(),
-                        company=item.get("company_name", "Unknown").strip(),
-                        location=loc_text,
-                        url=apply_url,
-                        source=f"serpapi:{item.get('via', 'google').lower()}",
-                        description=item.get("description", ""),
-                        remote="remote" in loc_text.lower(),
-                    )
+    for location in loc_list:
+        for query in queries:
+            is_remote = "remote" in location.lower()
+            q = f"{query} remote" if is_remote and "remote" not in query.lower() else query
+            api_loc = "India" if is_remote else location
+            try:
+                resp = session.get(
+                    "https://serpapi.com/search.json",
+                    params={"engine": "google_jobs", "q": q, "location": api_loc, "api_key": api_key},
+                    timeout=25,
                 )
-        except Exception as exc:  # noqa: BLE001
-            warnings.append(f"SerpApi error: {exc}")
+                if resp.status_code != 200:
+                    warnings.append(f"SerpApi HTTP {resp.status_code}")
+                    continue
+                for item in resp.json().get("jobs_results", [])[:limit]:
+                    apply_opts = item.get("apply_options") or []
+                    apply_url = apply_opts[0].get("link", "") if apply_opts else ""
+                    loc_text = item.get("location", "")
+                    jobs.append(
+                        JobPosting(
+                            title=item.get("title", "").strip(),
+                            company=item.get("company_name", "Unknown").strip(),
+                            location=loc_text,
+                            url=apply_url,
+                            source=f"serpapi:{item.get('via', 'google').lower()}",
+                            description=item.get("description", ""),
+                            remote="remote" in loc_text.lower() or "work from home" in item.get("description", "").lower(),
+                        )
+                    )
+            except Exception as exc:  # noqa: BLE001
+                warnings.append(f"SerpApi error ({location}): {exc}")
 
     return SourceResult(source="serpapi", jobs=jobs, warning=" ".join(warnings))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import webbrowser
 from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
@@ -48,6 +49,7 @@ def collect_jobs(profile: dict) -> tuple[list[JobPosting], list[str]]:
     limit = int(search_cfg.get("max_results_per_source", 25))
     locations = [str(l) for l in (profile.get("locations") or [""])]
     primary_loc = locations[0] if locations else ""
+    search_locations = [str(l) for l in (search_cfg.get("search_locations") or [primary_loc])]
 
     results: list[SourceResult] = []
     if sources_cfg.get("greenhouse", True) and boards_cfg.get("greenhouse"):
@@ -63,9 +65,9 @@ def collect_jobs(profile: dict) -> tuple[list[JobPosting], list[str]]:
     if sources_cfg.get("linkedin", False):
         results.append(fetch_linkedin_public(queries, primary_loc, limit))
     if sources_cfg.get("jsearch_api", False):
-        results.append(fetch_jsearch_api(queries, primary_loc, limit))
+        results.append(fetch_jsearch_api(queries, search_locations, limit))
     if sources_cfg.get("serpapi", False):
-        results.append(fetch_serpapi_jobs(queries, primary_loc, limit))
+        results.append(fetch_serpapi_jobs(queries, search_locations, limit))
     if sources_cfg.get("email_alerts", False):
         email_cfg = search_cfg.get("email_alerts") or {}
         results.append(
@@ -122,6 +124,12 @@ def main() -> None:
     parser.add_argument("--include-seen", action="store_true", help="Include previously seen jobs")
     parser.add_argument("--no-llm", action="store_true", help="Skip Gemini API even if key is set")
     parser.add_argument("--top", type=int, default=20, help="Max jobs to display in CLI table")
+    parser.add_argument(
+        "--open-top",
+        type=int,
+        default=0,
+        help="Open top N matched apply URLs in your default browser for quick review",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
@@ -156,6 +164,14 @@ def main() -> None:
     md_path = export_markdown(scored, warnings, reports_dir)
     console.print(f"\n[green]CSV report saved:[/green] {csv_path}")
     console.print(f"[green]Markdown report + tailoring saved:[/green] {md_path}")
+
+    if args.open_top > 0 and scored:
+        opened = 0
+        for s in scored[: args.open_top]:
+            if s.job.url:
+                webbrowser.open_new_tab(s.job.url)
+                opened += 1
+        console.print(f"[cyan]Opened {opened} top job apply links in your browser.[/cyan]")
 
 
 if __name__ == "__main__":
