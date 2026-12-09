@@ -25,10 +25,26 @@ def _extract_resume_keywords(resume_text: str) -> set[str]:
     return {t for t in tokens if t not in stopwords}
 
 
+def _exceeds_experience_limit(title: str, description: str, max_years: int) -> bool:
+    """Return True if the job clearly targets senior/lead roles or > max_years experience."""
+    title_lower = title.lower()
+    senior_markers = ("senior", "sr.", "sr ", "lead", "principal", "staff", "architect", "manager")
+    if any(m in title_lower for m in senior_markers):
+        return True
+
+    combined = f"{title} {description}".lower()
+    for match in re.finditer(r"\b(\d{1,2})\s*(?:\+|to\s*\d{1,2}|-\s*\d{1,2})?\s*(?:years?|yrs?)\b", combined):
+        min_req = int(match.group(1))
+        if min_req > max_years + 1:
+            return True
+    return False
+
+
 def score_job(
     job: JobPosting,
     profile: dict[str, Any],
     resume_text: str = "",
+    max_exp_years: int | None = None,
 ) -> ScoredJob:
     """Score a job posting from 0 to 100 against the candidate's profile and JD."""
     haystack = f"{job.title} {job.company} {job.location} {job.description}".lower()
@@ -50,6 +66,10 @@ def score_job(
 
     # Remote-only filter
     if remote_only and not (job.remote or "remote" in loc_lower):
+        return ScoredJob(job=job, score=0)
+
+    # Experience-level filter (e.g. 2-3 years)
+    if max_exp_years is not None and _exceeds_experience_limit(job.title, job.description, max_exp_years):
         return ScoredJob(job=job, score=0)
 
     matched_must = [s for s in must_have if _contains_term(haystack, s)]

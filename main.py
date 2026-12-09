@@ -45,6 +45,7 @@ def collect_jobs(
     profile: dict,
     date_posted: str = "all",
     remote_only: bool = False,
+    max_exp: int | None = None,
 ) -> tuple[list[JobPosting], list[str]]:
     """Run all enabled job source adapters and deduplicate by URL/job_id."""
     search_cfg = profile.get("search") or {}
@@ -73,7 +74,16 @@ def collect_jobs(
     if sources_cfg.get("linkedin", False):
         results.append(fetch_linkedin_public(queries, primary_loc, limit))
     if sources_cfg.get("jsearch_api", False):
-        results.append(fetch_jsearch_api(queries, search_locations, limit, date_posted=date_posted))
+        j_reqs = "under_3_years_experience" if max_exp is not None and max_exp <= 3 else ""
+        results.append(
+            fetch_jsearch_api(
+                queries,
+                search_locations,
+                limit,
+                date_posted=date_posted,
+                job_requirements=j_reqs,
+            )
+        )
     if sources_cfg.get("serpapi", False):
         results.append(fetch_serpapi_jobs(queries, search_locations, limit, date_posted=date_posted))
     if sources_cfg.get("email_alerts", False):
@@ -161,6 +171,12 @@ def main() -> None:
         action="store_true",
         help="Search and keep only remote / work-from-home jobs",
     )
+    parser.add_argument(
+        "--max-exp",
+        type=int,
+        default=None,
+        help="Exclude senior/lead roles and jobs requiring more than N+1 years of experience",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
@@ -170,7 +186,12 @@ def main() -> None:
     min_score = int(profile.get("min_score", 25))
 
     console.print("[bold blue]Fetching jobs from configured sources...[/bold blue]")
-    jobs, warnings = collect_jobs(profile, date_posted=args.recent, remote_only=args.remote_only)
+    jobs, warnings = collect_jobs(
+        profile,
+        date_posted=args.recent,
+        remote_only=args.remote_only,
+        max_exp=args.max_exp,
+    )
     console.print(f"Fetched [bold]{len(jobs)}[/bold] unique job postings.")
 
     for w in warnings:
@@ -181,7 +202,7 @@ def main() -> None:
     for job in jobs:
         if not args.include_seen and store.is_seen(job.job_id):
             continue
-        s = score_job(job, profile, resume_text)
+        s = score_job(job, profile, resume_text, max_exp_years=args.max_exp)
         if s.score >= min_score:
             enrich_with_tailoring(s, profile, resume_text, use_llm=not args.no_llm)
             scored.append(s)

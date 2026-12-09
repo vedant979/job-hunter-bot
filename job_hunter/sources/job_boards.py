@@ -157,6 +157,7 @@ def fetch_jsearch_api(
     locations: list[str] | str = "",
     limit: int = 25,
     date_posted: str = "all",
+    job_requirements: str = "",
 ) -> SourceResult:
     """Fetch aggregated jobs (Indeed, LinkedIn, Glassdoor, Naukri) via RapidAPI JSearch."""
     api_key = os.getenv("RAPIDAPI_KEY", "").strip()
@@ -180,6 +181,8 @@ def fetch_jsearch_api(
             params: dict[str, str] = {"query": q, "page": "1", "num_pages": "1"}
             if date_posted and date_posted != "all":
                 params["date_posted"] = date_posted
+            if job_requirements:
+                params["job_requirements"] = job_requirements
             if is_remote:
                 params["work_from_home"] = "true"
             if any(c in location.lower() for c in ("india", "hyderabad", "bengaluru", "bangalore", "pune", "mumbai", "delhi", "chennai", "gurugram", "noida")):
