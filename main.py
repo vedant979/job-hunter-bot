@@ -41,7 +41,7 @@ def load_config(profile_path: Path, resume_path: Path) -> tuple[dict, str]:
     return profile, resume_text
 
 
-def collect_jobs(profile: dict) -> tuple[list[JobPosting], list[str]]:
+def collect_jobs(profile: dict, date_posted: str = "all") -> tuple[list[JobPosting], list[str]]:
     """Run all enabled job source adapters and deduplicate by URL/job_id."""
     search_cfg = profile.get("search") or {}
     sources_cfg = search_cfg.get("sources") or {}
@@ -66,9 +66,9 @@ def collect_jobs(profile: dict) -> tuple[list[JobPosting], list[str]]:
     if sources_cfg.get("linkedin", False):
         results.append(fetch_linkedin_public(queries, primary_loc, limit))
     if sources_cfg.get("jsearch_api", False):
-        results.append(fetch_jsearch_api(queries, search_locations, limit))
+        results.append(fetch_jsearch_api(queries, search_locations, limit, date_posted=date_posted))
     if sources_cfg.get("serpapi", False):
-        results.append(fetch_serpapi_jobs(queries, search_locations, limit))
+        results.append(fetch_serpapi_jobs(queries, search_locations, limit, date_posted=date_posted))
     if sources_cfg.get("email_alerts", False):
         email_cfg = search_cfg.get("email_alerts") or {}
         results.append(
@@ -143,6 +143,12 @@ def main() -> None:
         default=60,
         help="Minimum JD score required to generate an application packet",
     )
+    parser.add_argument(
+        "--recent",
+        choices=["all", "today", "3days", "week", "month"],
+        default="all",
+        help="Filter API sources to recently posted jobs",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
@@ -150,7 +156,7 @@ def main() -> None:
     min_score = int(profile.get("min_score", 25))
 
     console.print("[bold blue]Fetching jobs from configured sources...[/bold blue]")
-    jobs, warnings = collect_jobs(profile)
+    jobs, warnings = collect_jobs(profile, date_posted=args.recent)
     console.print(f"Fetched [bold]{len(jobs)}[/bold] unique job postings.")
 
     for w in warnings:

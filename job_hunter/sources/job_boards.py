@@ -156,6 +156,7 @@ def fetch_jsearch_api(
     queries: list[str],
     locations: list[str] | str = "",
     limit: int = 25,
+    date_posted: str = "all",
 ) -> SourceResult:
     """Fetch aggregated jobs (Indeed, LinkedIn, Glassdoor, Naukri) via RapidAPI JSearch."""
     api_key = os.getenv("RAPIDAPI_KEY", "").strip()
@@ -177,6 +178,8 @@ def fetch_jsearch_api(
             clean_loc = location.replace("Remote", "").strip()
             q = f"{query} in {clean_loc}".strip() if clean_loc else query
             params: dict[str, str] = {"query": q, "page": "1", "num_pages": "1"}
+            if date_posted and date_posted != "all":
+                params["date_posted"] = date_posted
             if is_remote:
                 params["work_from_home"] = "true"
             if any(c in location.lower() for c in ("india", "hyderabad", "bengaluru", "bangalore", "pune", "mumbai", "delhi", "chennai", "gurugram", "noida")):
@@ -218,6 +221,7 @@ def fetch_serpapi_jobs(
     queries: list[str],
     locations: list[str] | str = "",
     limit: int = 25,
+    date_posted: str = "all",
 ) -> SourceResult:
     """Fetch Google Jobs (LinkedIn, Indeed, Naukri) via SerpApi."""
     api_key = os.getenv("SERPAPI_KEY", "").strip()
@@ -235,9 +239,17 @@ def fetch_serpapi_jobs(
             q = f"{query} remote" if is_remote and "remote" not in query.lower() else query
             api_loc = "India" if is_remote else location
             try:
+                serp_params: dict[str, str] = {
+                    "engine": "google_jobs",
+                    "q": q,
+                    "location": api_loc,
+                    "api_key": api_key,
+                }
+                if date_posted and date_posted != "all":
+                    serp_params["chips"] = f"date_posted:{date_posted}"
                 resp = session.get(
                     "https://serpapi.com/search.json",
-                    params={"engine": "google_jobs", "q": q, "location": api_loc, "api_key": api_key},
+                    params=serp_params,
                     timeout=25,
                 )
                 if resp.status_code != 200:
