@@ -41,7 +41,11 @@ def load_config(profile_path: Path, resume_path: Path) -> tuple[dict, str]:
     return profile, resume_text
 
 
-def collect_jobs(profile: dict, date_posted: str = "all") -> tuple[list[JobPosting], list[str]]:
+def collect_jobs(
+    profile: dict,
+    date_posted: str = "all",
+    remote_only: bool = False,
+) -> tuple[list[JobPosting], list[str]]:
     """Run all enabled job source adapters and deduplicate by URL/job_id."""
     search_cfg = profile.get("search") or {}
     sources_cfg = search_cfg.get("sources") or {}
@@ -50,7 +54,10 @@ def collect_jobs(profile: dict, date_posted: str = "all") -> tuple[list[JobPosti
     limit = int(search_cfg.get("max_results_per_source", 25))
     locations = [str(l) for l in (profile.get("locations") or [""])]
     primary_loc = locations[0] if locations else ""
-    search_locations = [str(l) for l in (search_cfg.get("search_locations") or [primary_loc])]
+    if remote_only:
+        search_locations = ["Remote India", "Remote"]
+    else:
+        search_locations = [str(l) for l in (search_cfg.get("search_locations") or [primary_loc])]
 
     results: list[SourceResult] = []
     if sources_cfg.get("greenhouse", True) and boards_cfg.get("greenhouse"):
@@ -149,14 +156,21 @@ def main() -> None:
         default="all",
         help="Filter API sources to recently posted jobs",
     )
+    parser.add_argument(
+        "--remote-only",
+        action="store_true",
+        help="Search and keep only remote / work-from-home jobs",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
     profile, resume_text = load_config(args.profile, args.resume)
+    if args.remote_only:
+        profile["remote_only"] = True
     min_score = int(profile.get("min_score", 25))
 
     console.print("[bold blue]Fetching jobs from configured sources...[/bold blue]")
-    jobs, warnings = collect_jobs(profile, date_posted=args.recent)
+    jobs, warnings = collect_jobs(profile, date_posted=args.recent, remote_only=args.remote_only)
     console.print(f"Fetched [bold]{len(jobs)}[/bold] unique job postings.")
 
     for w in warnings:
